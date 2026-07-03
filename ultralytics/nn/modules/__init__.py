@@ -17,6 +17,7 @@ Example:
     ```
 """
 
+from .attention import EMA
 from .block import (
     C1,
     C2,
@@ -52,6 +53,7 @@ from .block import (
     RepNCSPELAN4,
     RepVGGDW,
     ResNetLayer,
+    SCF,
     SCDown,
 )
 from .conv import (
@@ -70,6 +72,7 @@ from .conv import (
     SpatialAttention,
 )
 from .head import OBB, Classify, Detect, Pose, RTDETRDecoder, Segment, WorldDetect, v10Detect
+from .fusion import FeatureFusion
 from .transformer import (
     AIFI,
     MLP,
@@ -110,6 +113,7 @@ __all__ = (
     "C2",
     "C3",
     "C2f",
+    "SCF",
     "C2fAttn",
     "C3x",
     "C3TR",
@@ -150,4 +154,6 @@ __all__ = (
     "Attention",
     "PSA",
     "SCDown",
+    "EMA",
+    "FeatureFusion",
 )

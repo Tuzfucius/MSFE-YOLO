@@ -41,6 +41,8 @@ from ultralytics.nn.modules import (
     DWConv,
     DWConvTranspose2d,
     Focus,
+    EMA,
+    FeatureFusion,
     GhostBottleneck,
     GhostConv,
     HGBlock,
@@ -53,6 +55,7 @@ from ultralytics.nn.modules import (
     RepVGGDW,
     ResNetLayer,
     RTDETRDecoder,
+    SCF,
     SCDown,
     Segment,
     WorldDetect,
@@ -974,6 +977,7 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             C1,
             C2,
             C2f,
+            SCF,
             RepNCSPELAN4,
             ELAN1,
             ADown,
@@ -1001,9 +1005,18 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
                 )  # num heads
 
             args = [c1, c2, *args[1:]]
-            if m in {BottleneckCSP, C1, C2, C2f, C2fAttn, C3, C3TR, C3Ghost, C3x, RepC3, C2fCIB}:
+            if m in {BottleneckCSP, C1, C2, C2f, SCF, C2fAttn, C3, C3TR, C3Ghost, C3x, RepC3, C2fCIB}:
                 args.insert(2, n)  # number of repeats
                 n = 1
+        elif m is EMA:
+            c2 = ch[f]
+            args = [c2, *args]
+        elif m is FeatureFusion:
+            c_high, c_low = ch[f[0]], ch[f[1]]
+            c2 = args[0]
+            if c2 != nc:
+                c2 = make_divisible(min(c2, max_channels) * width, 8)
+            args = [c_high, c_low, c2, *args[1:]]
         elif m is AIFI:
             args = [ch[f], *args]
         elif m in {HGStem, HGBlock}:
