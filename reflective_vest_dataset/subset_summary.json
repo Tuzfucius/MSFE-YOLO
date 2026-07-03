@@ -1,0 +1,39 @@
+{
+  "dataset": "reflective_vest_yolov8_subset_400",
+  "source_dataset": "reflective_vest_yolov8_merged",
+  "seed": 20260702,
+  "ratio": "6:2:2",
+  "class_names": [
+    "reflective_vest"
+  ],
+  "splits": {
+    "train": {
+      "images": 240,
+      "labels": 240,
+      "boxes": 512,
+      "class_ids": {
+        "0": 512
+      }
+    },
+    "val": {
+      "images": 80,
+      "labels": 80,
+      "boxes": 156,
+      "class_ids": {
+        "0": 156
+      }
+    },
+    "test": {
+      "images": 80,
+      "labels": 80,
+      "boxes": 197,
+      "class_ids": {
+        "0": 197
+      }
+    }
+  },
+  "notes": [
+    "This subset was sampled from reflective_vest_yolov8_merged.",
+    "This metadata contains no machine-specific absolute paths."
+  ]
+}
