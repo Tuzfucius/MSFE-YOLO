@@ -20,6 +20,7 @@ __all__ = (
     "C2",
     "C3",
     "C2f",
+    "SCF",
     "C2fAttn",
     "ImagePoolingAttn",
     "ContrastiveHead",
@@ -240,6 +241,34 @@ class C2f(nn.Module):
         y = list(self.cv1(x).split((self.c, self.c), 1))
         y.extend(m(y[-1]) for m in self.m)
         return self.cv2(torch.cat(y, 1))
+
+
+class SCF(nn.Module):
+    """Symmetry C2f block with two Bottleneck branches for fuller feature learning."""
+
+    def __init__(self, c1, c2, n=1, shortcut=False, g=1, e=0.5):
+        """Initialize SCF with the same public interface as C2f."""
+        super().__init__()
+        self.c = int(c2 * e)
+        self.cv1 = Conv(c1, 2 * self.c, 1, 1)
+        self.cv2 = Conv((2 + 2 * n) * self.c, c2, 1)
+        self.m1 = nn.ModuleList(Bottleneck(self.c, self.c, shortcut, g, k=((3, 3), (3, 3)), e=1.0) for _ in range(n))
+        self.m2 = nn.ModuleList(Bottleneck(self.c, self.c, shortcut, g, k=((3, 3), (3, 3)), e=1.0) for _ in range(n))
+
+    def forward(self, x):
+        """Run both split branches through independent Bottleneck chains."""
+        return self._forward_branches(self.cv1(x).chunk(2, 1))
+
+    def forward_split(self, x):
+        """Forward pass using split() instead of chunk()."""
+        return self._forward_branches(self.cv1(x).split((self.c, self.c), 1))
+
+    def _forward_branches(self, branches):
+        """Collect original and learned features from both symmetric branches."""
+        y1, y2 = [branches[0]], [branches[1]]
+        y1.extend(m(y1[-1]) for m in self.m1)
+        y2.extend(m(y2[-1]) for m in self.m2)
+        return self.cv2(torch.cat((*y1, *y2), 1))
 
 
 class C3(nn.Module):
