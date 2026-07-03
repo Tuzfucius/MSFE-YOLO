@@ -1,4 +1,7 @@
 yolov8s.pt
+yolov8n.pt
+MSFE-YOLO-Ablation/
+*.cache
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
