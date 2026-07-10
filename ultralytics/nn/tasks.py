@@ -57,6 +57,9 @@ from ultralytics.nn.modules import (
     Segment,
     WorldDetect,
     v10Detect,
+    EMA,
+    FeatureFusion,
+    SCF,
 )
 from ultralytics.utils import DEFAULT_CFG_DICT, DEFAULT_CFG_KEYS, LOGGER, colorstr, emojis, yaml_load
 from ultralytics.utils.checks import check_requirements, check_suffix, check_yaml
@@ -990,7 +993,8 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             PSA,
             SCDown,
             C2fCIB,
-        }:
+            SCF,
+        }:  # CSP-style modules
             c1, c2 = ch[f], args[0]
             if c2 != nc:  # if c2 not equal to number of classes (i.e. for Classify() output)
                 c2 = make_divisible(min(c2, max_channels) * width, 8)
@@ -1001,7 +1005,7 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
                 )  # num heads
 
             args = [c1, c2, *args[1:]]
-            if m in {BottleneckCSP, C1, C2, C2f, C2fAttn, C3, C3TR, C3Ghost, C3x, RepC3, C2fCIB}:
+            if m in {BottleneckCSP, C1, C2, C2f, C2fAttn, C3, C3TR, C3Ghost, C3x, RepC3, C2fCIB, SCF}:
                 args.insert(2, n)  # number of repeats
                 n = 1
         elif m is AIFI:
@@ -1030,6 +1034,15 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             args = [c1, c2, *args[1:]]
         elif m is CBFuse:
             c2 = ch[f[-1]]
+        elif m is EMA:
+            c2 = ch[f]
+            args = [c2, *args]  # EMA(c2, groups=8) — groups from YAML
+        elif m is FeatureFusion:
+            c_high, c_low = ch[f[0]], ch[f[1]]
+            c2 = args[0]
+            if c2 != nc:
+                c2 = make_divisible(min(c2, max_channels) * width, 8)
+            args = [c_high, c_low, c2, *args[1:]]
         else:
             c2 = ch[f]
 

@@ -38,6 +38,7 @@ from .block import (
     C2f,
     C2fAttn,
     C2fCIB,
+    SCF,
     C3Ghost,
     C3x,
     CBFuse,
@@ -69,6 +70,7 @@ from .conv import (
     RepConv,
     SpatialAttention,
 )
+from .attention import EMA, FeatureFusion
 from .head import OBB, Classify, Detect, Pose, RTDETRDecoder, Segment, WorldDetect, v10Detect
 from .transformer import (
     AIFI,
@@ -110,6 +112,9 @@ __all__ = (
     "C2",
     "C3",
     "C2f",
+    "SCF",
+    "EMA",
+    "FeatureFusion",
     "C2fAttn",
     "C3x",
     "C3TR",
