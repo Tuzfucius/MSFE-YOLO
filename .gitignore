@@ -169,3 +169,5 @@ pnnx*
 
 # calibration image
 calibration_*.npy
+demo/yolotest.mp4
+demo/result.mp4

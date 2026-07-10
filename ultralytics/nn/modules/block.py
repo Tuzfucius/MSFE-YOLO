@@ -242,6 +242,48 @@ class C2f(nn.Module):
         return self.cv2(torch.cat(y, 1))
 
 
+class SCF(C2f):
+    """Symmetry C2f module — both halves of the split input go through Bottleneck chains.
+
+    Compared to C2f where only the second split half passes through Bottleneck blocks,
+    SCF processes both halves symmetrically, enhancing feature extraction capability.
+    """
+
+    def __init__(self, c1, c2, n=1, shortcut=False, g=1, e=0.5):
+        """Initializes SCF with symmetric dual Bottleneck chains."""
+        super().__init__(c1, c2, n, shortcut, g, e)
+        # Override cv2: C2f uses (2+n)*c input channels, SCF uses (2+2n)*c
+        self.cv2 = Conv((2 + 2 * n) * self.c, c2, 1)
+        # Two symmetric Bottleneck chains instead of one
+        self.m1 = nn.ModuleList(
+            Bottleneck(self.c, self.c, shortcut, g, k=((3, 3), (3, 3)), e=1.0) for _ in range(n)
+        )
+        self.m2 = nn.ModuleList(
+            Bottleneck(self.c, self.c, shortcut, g, k=((3, 3), (3, 3)), e=1.0) for _ in range(n)
+        )
+        del self.m  # Remove parent's single chain
+
+    def forward(self, x):
+        """Forward pass — both halves go through their own Bottleneck chains."""
+        y = list(self.cv1(x).chunk(2, 1))
+        y1, y2 = [y[0]], [y[1]]
+        for m in self.m1:
+            y1.append(m(y1[-1]))
+        for m in self.m2:
+            y2.append(m(y2[-1]))
+        return self.cv2(torch.cat(y1 + y2, 1))
+
+    def forward_split(self, x):
+        """Forward pass using split() instead of chunk()."""
+        y = list(self.cv1(x).split((self.c, self.c), 1))
+        y1, y2 = [y[0]], [y[1]]
+        for m in self.m1:
+            y1.append(m(y1[-1]))
+        for m in self.m2:
+            y2.append(m(y2[-1]))
+        return self.cv2(torch.cat(y1 + y2, 1))
+
+
 class C3(nn.Module):
     """CSP Bottleneck with 3 convolutions."""
 
